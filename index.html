@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuralFlix AI - Generador de Videos con Audio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .logo {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .tagline {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        textarea, input, select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-section {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .progress-steps {
+            margin-top: 20px;
+        }
+
+        .step {
+            padding: 10px;
+            margin-bottom: 10px;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step.active {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+
+        .step.completed {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+        }
+
+        .step-icon {
+            font-size: 1.5em;
+        }
+
+        .result-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .video-container {
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        video {
+            width: 100%;
+            display: block;
+        }
+
+        .video-info {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .info-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .action-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-download {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-download:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-share {
+            background: #2196f3;
+            color: white;
+        }
+
+        .btn-share:hover {
+            background: #0b7dda;
+            transform: translateY(-2px);
+        }
+
+        .btn-new {
+            background: #ff9800;
+            color: white;
+        }
+
+        .btn-new:hover {
+            background: #e68900;
+            transform: translateY(-2px);
+        }
+
+        .tips {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .tips h3 {
+            margin-bottom: 10px;
+            color: #856404;
+        }
+
+        .tips ul {
+            margin-left: 20px;
+            color: #856404;
+        }
+
+        .tips li {
+            margin-bottom: 8px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .loading-text {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🎬</div>
+            <h1>NeuralFlix AI</h1>
+            <p class="tagline">Generador de Videos con IA de última generación</p>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-number" id="videosGenerated">12,847</div>
+                <div class="stat-label">Videos Generados</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">8s</div>
+                <div class="stat-label">Duración Perfecta</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">🔊</div>
+                <div class="stat-label">Con Audio HD</div>
+            </div>
+        </div>
+
+        <div class="main-card">
+            <form id="videoForm">
+                <div class="form-section">
+                    <div class="section-title">
+                        <span>📝</span>
+                        <span>Describe tu video</span>
+                    </div>
+                    <label for="prompt">¿Qué quieres crear? *</label>
+                    <textarea 
+                        id="prompt" 
+                        placeholder="Ejemplo: Un timelapse cinematográfico de una ciudad al amanecer, con tráfico fluyendo y luces de neón reflejándose en los edificios. Atmósfera épica y futurista."
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="form-section">
+                    <div class="section-title">
+                        <span>🎨</span>
+                        <span>Personalización</span>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div>
+                            <label for="style">Estilo Visual</label>
+                            <select id="style">
+                                <option value="cinematic">Cinematográfico</option>
+                                <option value="realistic">Realista</option>
+                                <option value="anime">Anime</option>
+                                <option value="cartoon">Caricatura</option>
+                                <option value="vintage">Vintage</option>
+                                <option value="futuristic">Futurista</option>
+                                <option value="documentary">Documental</option>
+                                <option value="dreamy">Onírico</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="cameraMovement">Movimiento de Cámara</label>
+                            <select id="cameraMovement">
+                                <option value="static">Estática</option>
+                                <option value="pan">Panorámica</option>
+                                <option value="zoom">Zoom</option>
+                                <option value="tracking">Seguimiento</option>
+                                <option value="drone">Vista de Drone</option>
+                                <option value="handheld">Mano Alzada</option>
+                                <option value="crane">Grúa</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="lighting">Iluminación</label>
+                            <select id="lighting">
+                                <option value="natural">Natural</option>
+                                <option value="golden-hour">Hora Dorada</option>
+                                <option value="blue-hour">Hora Azul</option>
+                                <option value="dramatic">Dramática</option>
+                                <option value="soft">Suave</option>
+                                <option value="neon">Neón</option>
+                                <option value="dark">Oscura</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="musicStyle">Estilo de Música</label>
+                            <select id="musicStyle">
+                                <option value="epic">Épica</option>
+                                <option value="ambient">Ambiental</option>
+                                <option value="upbeat">Alegre</option>
+                                <option value="electronic">Electrónica</option>
+                                <option value="orchestral">Orquestal</option>
+                                <option value="jazz">Jazz</option>
+                                <option value="rock">Rock</option>
+                                <option value="calm">Calmada</option>
+                                <option value="none">Sin Música</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="sfx" checked>
+                    <label for="sfx">🔊 Incluir efectos de sonido realistas</label>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="voiceover">
+                    <label for="voiceover">🎙️ Generar narración con voz IA (beta)</label>
+                </div>
+
+                <button type="submit" class="generate-btn" id="generateBtn">
+                    ✨ Generar Video Mágico
+                </button>
+            </form>
+
+            <div class="progress-section" id="progressSection">
+                <h3 style="margin-bottom: 15px; text-align: center;">
+                    <span class="loading-text">Creando tu obra maestra...</span>
+                </h3>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar">0%</div>
+                </div>
+                <div class="progress-steps" id="progressSteps">
+                    <div class="step" id="step1">
+                        <span class="step-icon">🧠</span>
+                        <span>Procesando descripción con IA...</span>
+                    </div>
+                    <div class="step" id="step2">
+                        <span class="step-icon">🎬</span>
+                        <span>Generando frames de video...</span>
+                    </div>
+                    <div class="step" id="step3">
+                        <span class="step-icon">🎵</span>
+                        <span>Componiendo audio...</span>
+                    </div>
+                    <div class="step" id="step4">
+                        <span class="step-icon">🔄</span>
+                        <span>Sincronizando video y audio...</span>
+                    </div>
+                    <div class="step" id="step5">
+                        <span class="step-icon">✨</span>
+                        <span>Aplicando efectos finales...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-section" id="resultSection">
+                <h2 style="margin-bottom: 20px; text-align: center; color: #333;">
+                    ✅ ¡Tu video está listo!
+                </h2>
+                
+                <div class="video-container">
+                    <video id="videoPlayer" controls></video>
+                </div>
+
+                <div class="video-info">
+                    <h3 style="margin-bottom: 15px;">Información del Video</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">Duración</div>
+                            <div class="info-value">8.0 segundos</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Resolución</div>
+                            <div class="info-value">1920x1080 HD</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Frames por segundo</div>
+                            <div class="info-value">30 FPS</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Audio</div>
+                            <div class="info-value" id="audioInfo">48kHz Estéreo</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Modelo IA</div>
+                            <div class="info-value">NeuralFlix v3.5</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Procesamiento</div>
+                            <div class="info-value" id="processingTime">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="action-btn btn-download" onclick="downloadVideo()">
+                        <span>⬇️</span>
+                        <span>Descargar Video</span>
+                    </button>
+                    <button class="action-btn btn-share" onclick="shareVideo()">
+                        <span>🔗</span>
+                        <span>Compartir</span>
+                    </button>
+                    <button class="action-btn btn-new" onclick="createNew()">
+                        <span>➕</span>
+                        <span>Crear Otro</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="tips">
+                <h3>💡 Consejos para mejores resultados:</h3>
+                <ul>
+                    <li>Sé específico con los detalles visuales y la atmósfera que deseas</li>
+                    <li>Menciona elementos de movimiento para videos más dinámicos</li>
+                    <li>Describe la paleta de colores o el mood que quieres transmitir</li>
+                    <li>Combina diferentes estilos de música con tu contenido visual</li>
+                    <li>Experimenta con distintos movimientos de cámara para efectos únicos</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Canvas para generar video procedural
+        let videoCanvas, ctx;
+        let animationFrameId;
+        let startTime;
+
+        const form = document.getElementById('videoForm');
+        const progressSection = document.getElementById('progressSection');
+        const resultSection = document.getElementById('resultSection');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const generateBtn = document.getElementById('generateBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await generateVideo();
+        });
+
+        async function generateVideo() {
+            // Resetear estado
+            progressSection.classList.add('active');
+            resultSection.classLi
